@@ -1,0 +1,65 @@
+name: Update Google Scholar Metrics
+
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-metrics:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install requests beautifulsoup4
+
+      - name: Fetch Scholar Stats
+        run: |
+          python -c "
+          import json, sys, requests
+          from bs4 import BeautifulSoup
+          from datetime import datetime, timezone
+
+          url = 'https://scholar.google.com/citations?user=woH7_7sAAAAJ&hl=en'
+          headers = {
+              'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/128.0.0.0 Safari/537.36',
+              'Accept-Language': 'en-US,en;q=0.9'
+          }
+
+          res = requests.get(url, headers=headers, timeout=20)
+          soup = BeautifulSoup(res.text, 'html.parser')
+          cells = soup.select('#gsc_rsb_st td.gsc_rsb_std')
+
+          if len(cells) < 5:
+              print('Blocked or layout changed; HTTP status:', res.status_code)
+              sys.exit(1)
+
+          data = {
+              'citations': int(cells[0].text.strip()),
+              'h_index': int(cells[2].text.strip()),
+              'i10_index': int(cells[4].text.strip()),
+              'updated_at': datetime.now(timezone.utc).strftime('%Y-%m-%d')
+          }
+
+          with open('scholar_metrics.json', 'w') as f:
+              json.dump(data, f, indent=2)
+          print('Updated:', data)
+          "
+
+      - name: Commit and push updated JSON
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add scholar_metrics.json
+          git diff --staged --quiet || git commit -m "chore: update Google Scholar metrics"
+          git push
