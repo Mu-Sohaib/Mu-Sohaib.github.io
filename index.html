@@ -30,7 +30,7 @@
       </div>
       <div class="flex items-center gap-3">
         <a href="https://scholar.google.com/citations?user=woH7_7sAAAAJ" target="_blank" class="px-3 py-1.5 bg-blue-50 text-blue-700 text-xs font-semibold rounded-md border border-blue-200 hover:bg-blue-100 transition">
-          <i class="fa-brands fa-google text-blue-600 mr-1"></i> Scholar (1,317+ Cites)
+          <i class="fa-brands fa-google text-blue-600 mr-1"></i> Scholar (<span id="header-citations">1,317+</span> Cites)
         </a>
         <a href="mailto:md.sohaibdurrani@gmail.com" class="px-3 py-1.5 bg-gray-900 text-white text-xs font-semibold rounded-md hover:bg-gray-800 transition">
           <i class="fa-solid fa-envelope mr-1"></i> Contact
@@ -103,15 +103,15 @@
 
           <div class="grid grid-cols-3 gap-4">
             <div class="bg-blue-50 border border-blue-100 p-4 rounded-xl text-center">
-              <span class="block text-2xl font-bold text-blue-700">1,317+</span>
+              <span id="stat-citations" class="block text-2xl font-bold text-blue-700">1,317+</span>
               <span class="text-xs text-blue-600 font-medium">Google Scholar Citations</span>
             </div>
             <div class="bg-blue-50 border border-blue-100 p-4 rounded-xl text-center">
-              <span class="block text-2xl font-bold text-blue-700">18</span>
+              <span id="stat-hindex" class="block text-2xl font-bold text-blue-700">18</span>
               <span class="text-xs text-blue-600 font-medium">h-index</span>
             </div>
             <div class="bg-blue-50 border border-blue-100 p-4 rounded-xl text-center">
-              <span class="block text-2xl font-bold text-blue-700">23</span>
+              <span id="stat-i10index" class="block text-2xl font-bold text-blue-700">23</span>
               <span class="text-xs text-blue-600 font-medium">i10-index</span>
             </div>
           </div>
@@ -162,7 +162,11 @@
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
         <div>
           <h2 class="text-xl font-bold text-gray-900">Publications & Research</h2>
-          <p class="text-xs text-gray-500">Total Citations: 1,317+ | h-index: 18 | i10-index: 23</p>
+          <p class="text-xs text-gray-500">
+            Total Citations: <span id="pub-citations">1,317+</span> | 
+            h-index: <span id="pub-hindex">18</span> | 
+            i10-index: <span id="pub-i10index">23</span>
+          </p>
         </div>
         <input type="text" id="pubSearch" onkeyup="filterPubs()" placeholder="Search publications..." class="px-3 py-1.5 border border-gray-300 rounded-lg text-xs w-full sm:w-64 focus:outline-none focus:ring-2 focus:ring-blue-500">
       </div>
@@ -557,6 +561,38 @@
         item.style.display = text.includes(input) ? '' : 'none';
       });
     }
+
+    async function loadScholarMetrics() {
+      try {
+        const response = await fetch('scholar_metrics.json?t=' + Date.now());
+        if (!response.ok) return;
+        const data = await response.json();
+
+        const formattedCitations = Number(data.citations).toLocaleString();
+
+        const headerCites = document.getElementById('header-citations');
+        const statCites = document.getElementById('stat-citations');
+        const statH = document.getElementById('stat-hindex');
+        const statI10 = document.getElementById('stat-i10index');
+
+        if (headerCites) headerCites.textContent = formattedCitations;
+        if (statCites) statCites.textContent = formattedCitations;
+        if (statH) statH.textContent = data.h_index;
+        if (statI10) statI10.textContent = data.i10_index;
+
+        const pubCites = document.getElementById('pub-citations');
+        const pubH = document.getElementById('pub-hindex');
+        const pubI10 = document.getElementById('pub-i10index');
+
+        if (pubCites) pubCites.textContent = formattedCitations;
+        if (pubH) pubH.textContent = data.h_index;
+        if (pubI10) pubI10.textContent = data.i10_index;
+      } catch (err) {
+        console.warn('Using fallback Scholar metrics:', err);
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', loadScholarMetrics);
   </script>
 </body>
 </html>
